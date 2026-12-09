@@ -122,6 +122,12 @@ async function handleLogin() {
           Criar conta grátis
         </NuxtLink>
       </div>
+
+      <div class="mt-5 pt-4 border-t border-white/10 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-gray-400">
+        <NuxtLink to="/termos-de-uso" class="hover:text-cyan-300 underline">Termos de Uso</NuxtLink>
+        <NuxtLink to="/politica-de-privacidade" class="hover:text-cyan-300 underline">Privacidade</NuxtLink>
+        <NuxtLink to="/exclusao-de-dados" class="hover:text-cyan-300 underline">Exclusão de Dados</NuxtLink>
+      </div>
     </div>
   </div>
 </template>

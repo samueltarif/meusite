@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { verifyOAuthState } from '../../utils/meta-signature'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -8,13 +9,6 @@ export default defineEventHandler(async (event) => {
   const error = query.error as string
   const errorReason = query.error_reason as string
   const errorDescription = query.error_description as string
-
-  console.log('[Instagram OAuth Callback Received]:', {
-    hasCode: !!code,
-    hasError: !!error,
-    errorReason,
-    errorDescription
-  })
 
   // 1. Tratamento de erro retornado pela Meta
   if (error || errorReason) {
@@ -27,18 +21,16 @@ export default defineEventHandler(async (event) => {
     return sendRedirect(event, '/dashboard/instagram?instagram_connected=error&reason=Código+ausente', 302)
   }
 
-  // 2. Extrair dados do state (userId) se presente
-  let userIdFromState: string | null = null
-  if (stateRaw) {
-    try {
-      const decoded = JSON.parse(Buffer.from(stateRaw, 'base64url').toString('utf-8'))
-      userIdFromState = decoded.userId || null
-    } catch (e) {
-      console.warn('[Instagram OAuth Callback] Falha ao decodificar state:', e)
-    }
+  const config = useRuntimeConfig()
+  const stateSecret = config.instagramAppSecret || process.env.INSTAGRAM_APP_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+
+  // 2. Verificar assinatura HMAC-SHA256 e expiração do state OAuth
+  const userIdFromState = verifyOAuthState(stateRaw || '', stateSecret)
+  if (!userIdFromState) {
+    console.warn('[Instagram OAuth Callback] State OAuth ausente, inválido ou expirado.')
+    return sendRedirect(event, '/dashboard/instagram?instagram_connected=error&reason=Sessão+OAuth+inválida+ou+expirada', 302)
   }
 
-  const config = useRuntimeConfig()
   const oauthEnabled = config.instagramOauthEnabled ?? (process.env.INSTAGRAM_OAUTH_ENABLED === 'true')
 
   const supabaseUrl = process.env.SUPABASE_URL || 'https://mwrtluebbiyrmjrqwhut.supabase.co'

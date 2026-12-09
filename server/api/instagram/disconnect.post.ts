@@ -8,12 +8,14 @@ export default defineEventHandler(async (event) => {
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
   const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
 
-  // 2. Marcar conta como desconectada e inativa sem apagar o histórico de eventos/leads
+  // 2. Desativar conta e limpar token armazenado mantendo histórico de eventos
   const { error } = await supabaseAdmin
     .from('instagram_accounts')
     .update({
       is_active: false,
       connection_status: 'disconnected',
+      access_token: null,
+      token_expires_at: null,
       updated_at: new Date().toISOString()
     })
     .eq('user_id', user.id)

@@ -151,9 +151,15 @@ function handleSubmit() {
           </button>
 
           <!-- Security Note -->
-          <p class="text-xs text-center text-on-surface-variant mt-4 flex items-center justify-center gap-1">
-            <span class="material-symbols-outlined text-[14px]">lock</span>
-            Seus dados estão seguros conosco.
+          <p class="text-xs text-center text-on-surface-variant mt-4 leading-relaxed">
+            <span class="inline-flex items-center gap-1 align-middle">
+              <span class="material-symbols-outlined text-[14px]">lock</span>
+              Os dados preenchidos são encaminhados diretamente para atendimento via WhatsApp.
+            </span>
+            Consulte os
+            <NuxtLink to="/termos-de-uso" class="text-secondary underline font-medium">Termos de Uso</NuxtLink>
+            e a
+            <NuxtLink to="/politica-de-privacidade" class="text-secondary underline font-medium">Política de Privacidade</NuxtLink>.
           </p>
         </form>
       </div>

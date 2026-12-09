@@ -179,6 +179,13 @@ async function handleRegister() {
           <span v-if="loading" class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
           <span v-else>Criar Minha Conta</span>
         </button>
+
+        <p class="text-[11px] text-center text-gray-400 leading-relaxed">
+          Ao criar uma conta, você declara ciência dos
+          <NuxtLink to="/termos-de-uso" class="text-cyan-400 underline hover:text-cyan-300">Termos de Uso</NuxtLink>, da
+          <NuxtLink to="/politica-de-privacidade" class="text-cyan-400 underline hover:text-cyan-300">Política de Privacidade</NuxtLink>
+          e das instruções de <NuxtLink to="/exclusao-de-dados" class="text-cyan-400 underline hover:text-cyan-300">Exclusão de Dados</NuxtLink>.
+        </p>
       </form>
 
       <div v-if="!registrationComplete" class="mt-8 text-center text-xs text-gray-400">

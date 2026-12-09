@@ -18,6 +18,22 @@ export default defineEventHandler(async (event) => {
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
   const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
 
+  if (instagram_account_id) {
+    const { data: ownedAcc } = await supabaseAdmin
+      .from('instagram_accounts')
+      .select('instagram_account_id')
+      .eq('user_id', user.id)
+      .eq('instagram_account_id', String(instagram_account_id))
+      .maybeSingle()
+
+    if (!ownedAcc) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: 'Acesso negado: conta do Instagram não pertence ao usuário autenticado.'
+      })
+    }
+  }
+
   const insertData = {
     user_id: user.id, // Forçado pelo backend
     keyword: String(keyword).trim(),

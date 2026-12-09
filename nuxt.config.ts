@@ -32,6 +32,7 @@ export default defineNuxtConfig({
     }
   },
   routeRules: {
+    '/termos-de-servico': { redirect: { to: '/termos-de-uso', statusCode: 301 } },
     '/images/**': { redirect: { to: 'https://media.avyro.com.br/images/**', statusCode: 301 } },
     '/videos/**': { redirect: { to: 'https://media.avyro.com.br/videos/**', statusCode: 301 } },
     '/datasheets/**': { redirect: { to: 'https://media.avyro.com.br/datasheets/**', statusCode: 301 } }

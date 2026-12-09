@@ -12,6 +12,12 @@ const password = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
 const router = useRouter()
+const route = useRoute()
+
+function resolveAllowedRedirect(): string {
+  const target = String(route.query.redirect || '')
+  return target === '/campanha/dashboard' ? '/campanha/dashboard' : '/prospeccao'
+}
 
 async function handleLogin() {
   if (!email.value || !password.value) {
@@ -40,7 +46,7 @@ async function handleLogin() {
       return
     }
 
-    router.replace('/prospeccao')
+    router.replace(resolveAllowedRedirect())
   } catch (err: any) {
     const msg = err?.message || ''
     if (msg.includes('Invalid login credentials')) {

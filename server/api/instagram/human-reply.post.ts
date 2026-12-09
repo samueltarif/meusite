@@ -52,9 +52,9 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const autoReplyEnabled = config.instagramAutoReplyEnabled ?? (process.env.INSTAGRAM_AUTO_REPLY_ENABLED === 'true')
 
-  // Buscar token ativo da conta do usuário ou fallback .env
+  // Usar estritamente o token da conta pertencente ao usuário autenticado (sem fallback para token global)
   const targetAccountObj = (userAccounts || []).find(a => a.instagram_account_id === targetEvent.instagram_account_id)
-  const accessToken = targetAccountObj?.access_token || config.instagramAccessToken || process.env.INSTAGRAM_ACCESS_TOKEN || ''
+  const accessToken = targetAccountObj?.access_token || ''
 
   let replyStatus = 'simulated'
   let replySent = false

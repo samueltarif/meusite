@@ -1,3 +1,5 @@
+import { verifyMetaWebhookSignature } from '../../utils/meta-signature'
+
 export default defineEventHandler(async (event) => {
   const method = getMethod(event)
 
@@ -14,21 +16,8 @@ export default defineEventHandler(async (event) => {
     const config = useRuntimeConfig()
     const expectedToken = process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN || config.instagramWebhookVerifyToken || 'avyro_instagram_webhook_2026'
 
-    // Log de diagnóstico seguro (mascara o secret para não vazar nos logs)
-    const maskedExpected = expectedToken && expectedToken.length >= 6
-      ? `${expectedToken.substring(0, 3)}...${expectedToken.substring(expectedToken.length - 3)}`
-      : '***'
-
-    console.log('[Instagram Webhook GET Verification Request]:', {
-      mode,
-      receivedTokenLength: verifyToken ? verifyToken.length : 0,
-      expectedTokenConfigured: !!expectedToken,
-      expectedTokenMasked: maskedExpected
-    })
-
     // Validação estrita do token e modo 'subscribe'
     if (mode === 'subscribe' && verifyToken === expectedToken) {
-      console.log('[Instagram Webhook GET Success] Token verificado com sucesso! Retornando hub.challenge.')
       setResponseHeader(event, 'content-type', 'text/plain')
       return challenge
     }
@@ -42,47 +31,24 @@ export default defineEventHandler(async (event) => {
 
   // ─── 2. RECEBIMENTO E GRAVAÇÃO DE EVENTOS (POST) ──────────────────────
   if (method === 'POST') {
-    try {
-      const contentType = getRequestHeader(event, 'content-type') || ''
-      let rawOrParsedBody: any = null
+    const config = useRuntimeConfig()
+    const appSecret = config.instagramAppSecret || process.env.INSTAGRAM_APP_SECRET || ''
+    const signatureHeader = getRequestHeader(event, 'x-hub-signature-256') || ''
+    const rawBody = await readRawBody(event, 'utf-8').catch(() => '') || ''
 
-      try {
-        // Ler o body com await readBody(event) APENAS UMA VEZ
-        rawOrParsedBody = await readBody(event)
-      } catch (readErr: any) {
-        console.error('[Instagram Webhook POST Error]: Falha ao ler o body da requisição:', readErr?.message)
-      }
-
-      console.log('----------------------------------------------------')
-      console.log('[Instagram Webhook POST Diagnostics]:', {
-        contentType,
-        bodyType: typeof rawOrParsedBody,
-        isEmpty: !rawOrParsedBody
+    if (!verifyMetaWebhookSignature(rawBody, signatureHeader, appSecret)) {
+      console.warn('[Instagram Webhook POST Security] Assinatura X-Hub-Signature-256 ausente ou inválida.')
+      throw createError({
+        statusCode: 401,
+        statusMessage: 'Assinatura do webhook ausente ou inválida.'
       })
+    }
 
-      let body: any = rawOrParsedBody
-
-      // Se readBody(event) retornar string (ex: JSON bruto), realiza JSON.parse seguro
-      if (typeof body === 'string') {
-        try {
-          body = JSON.parse(body)
-        } catch (parseErr) {
-          console.error('[Instagram Webhook POST Error]: String do body não é um JSON válido.')
-          return {
-            received: true,
-            saved: false,
-            error: 'Invalid JSON body'
-          }
-        }
-      }
-
-      // Validação do objeto JSON
-      if (!body || typeof body !== 'object') {
-        console.error('[Instagram Webhook POST Error]: Body é nulo ou não é um objeto válido.', {
-          contentType,
-          bodyType: typeof body,
-          isEmpty: !body
-        })
+    try {
+      let body: any = null
+      try {
+        body = JSON.parse(rawBody)
+      } catch {
         return {
           received: true,
           saved: false,
@@ -90,14 +56,16 @@ export default defineEventHandler(async (event) => {
         }
       }
 
-      console.log('[Instagram Webhook POST Event Payload Received]:')
-      console.log(JSON.stringify(body, null, 2))
-      console.log('----------------------------------------------------')
+      if (!body || typeof body !== 'object') {
+        return {
+          received: true,
+          saved: false,
+          error: 'Invalid JSON body'
+        }
+      }
 
-      // Processar e salvar na tabela `instagram_webhook_events` no Supabase
+      // Processar e salvar na tabela `instagram_webhook_events` no Supabase (sem logar payload bruto)
       const processResult = await processIncomingInstagramWebhook(body)
-
-      console.log('[Instagram Webhook POST Result]:', processResult)
 
       return {
         received: true,

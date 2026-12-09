@@ -1,12 +1,13 @@
 import { createError, defineEventHandler, getRouterParam, readBody, setResponseHeader } from 'h3'
+import { requireAdminUser } from '../../../utils/admin-auth'
 
 /**
- * GET    /api/campanha/leads/:id -> um lead
- * PATCH  /api/campanha/leads/:id -> atualiza status, anotações e/ou valor negociado
- * DELETE /api/campanha/leads/:id -> remove o lead
+ * GET    /api/campanha/leads/:id -> um lead (somente administrador)
+ * PATCH  /api/campanha/leads/:id -> atualiza status, anotações e/ou valor negociado (somente administrador)
+ * DELETE /api/campanha/leads/:id -> remove o lead (somente administrador)
  */
 export default defineEventHandler(async (event) => {
-  assertDashboardAccess(event)
+  await requireAdminUser(event)
   setResponseHeader(event, 'Cache-Control', 'no-store')
 
   const id = getRouterParam(event, 'id') || ''

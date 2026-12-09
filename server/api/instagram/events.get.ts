@@ -63,6 +63,7 @@ export default defineEventHandler(async (event) => {
     const { data: rules } = await supabaseAdmin
       .from('instagram_auto_replies')
       .select('id, keyword, response_message, trigger_type, match_type')
+      .eq('user_id', user.id)
       .in('id', matchedRuleIds)
 
     if (rules) {

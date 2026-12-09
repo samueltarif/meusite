@@ -1,12 +1,14 @@
 import { createError, defineEventHandler, readBody, setResponseHeader, setResponseStatus } from 'h3'
+import { requireAdminUser } from '../../utils/admin-auth'
 
 /**
- * GET  /api/campanha/leads  -> lista os leads (dashboard)
- * POST /api/campanha/leads  -> grava um novo lead (landing page / quiz)
+ * GET  /api/campanha/leads  -> lista os leads (somente administrador autenticado)
+ * POST /api/campanha/leads  -> grava um novo lead (somente administrador autenticado)
  */
 export default defineEventHandler(async (event) => {
+  await requireAdminUser(event)
+
   if (event.method === 'GET') {
-    assertDashboardAccess(event)
     setResponseHeader(event, 'Cache-Control', 'no-store')
     return { leads: await listLeads() }
   }

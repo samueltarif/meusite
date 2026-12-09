@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { LEAD_STATUSES, STATUS_META } from '~/constants/campanha'
 import type { CampanhaLead, LeadStatus } from '~/constants/campanha'
+import { supabase } from '~/composables/useSupabase'
 
 definePageMeta({ layout: false })
 
@@ -25,6 +26,15 @@ const search = ref('')
 const toast = ref('')
 const draggingId = ref<string | null>(null)
 const overStatus = ref<LeadStatus | null>(null)
+const router = useRouter()
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) {
+    throw createError({ statusCode: 401, statusMessage: 'Sessão ausente' })
+  }
+  return { Authorization: `Bearer ${session.access_token}` }
+}
 
 let inFlight = 0
 let toastTimer: ReturnType<typeof setTimeout> | undefined
@@ -40,11 +50,21 @@ async function load(silent = false) {
   if (silent && inFlight > 0) return
   if (!silent) refreshing.value = true
   try {
-    const res = await $fetch<{ leads: CampanhaLead[] }>('/api/campanha/leads')
+    const headers = await getAuthHeaders()
+    const res = await $fetch<{ leads: CampanhaLead[] }>('/api/campanha/leads', { headers })
     leads.value = res.leads
     loadError.value = ''
     lastUpdated.value = new Date()
-  } catch {
+  } catch (err: any) {
+    const status = err?.statusCode || err?.status
+    if (status === 401 || status === 403) {
+      leads.value = []
+      loadError.value = status === 403
+        ? 'Acesso restrito a administradores autorizados.'
+        : 'Sessão expirada. Redirecionando para login...'
+      if (status === 401) router.replace('/prospeccao/login?redirect=/campanha/dashboard')
+      return
+    }
     if (!silent) loadError.value = 'Não foi possível carregar os leads. Verifique a conexão e tente de novo.'
   } finally {
     loading.value = false
@@ -77,8 +97,10 @@ async function patchLead(id: string, patch: { status?: LeadStatus; notes?: strin
   leads.value[index] = { ...before, ...patch, updatedAt: new Date().toISOString() }
   inFlight++
   try {
+    const headers = await getAuthHeaders()
     const res = await $fetch<{ lead: CampanhaLead }>(`/api/campanha/leads/${id}`, {
       method: 'PATCH',
+      headers,
       body: patch
     })
     const i = leads.value.findIndex(l => l.id === id)
@@ -98,7 +120,8 @@ async function removeLead(id: string) {
   leads.value = before.filter(l => l.id !== id)
   inFlight++
   try {
-    await $fetch(`/api/campanha/leads/${id}`, { method: 'DELETE' })
+    const headers = await getAuthHeaders()
+    await $fetch(`/api/campanha/leads/${id}`, { method: 'DELETE', headers })
     showToast('Lead excluído')
   } catch {
     leads.value = before

@@ -1,3 +1,5 @@
+import { signOAuthState } from './meta-signature'
+
 /**
  * Instagram OAuth Helper Service
  * For generating authorization URLs and exchanging OAuth code for access tokens.
@@ -19,19 +21,14 @@ export interface InstagramOAuthResult {
 export function buildInstagramAuthUrl(userId: string, customRedirectUri?: string): string {
   const config = useRuntimeConfig()
   const appId = config.instagramAppId || process.env.INSTAGRAM_APP_ID || '4609504682619928'
+  const stateSecret = config.instagramAppSecret || process.env.INSTAGRAM_APP_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || ''
   let redirectUri = customRedirectUri || config.instagramRedirectUri || process.env.INSTAGRAM_REDIRECT_URI || 'https://www.avyro.com.br/api/instagram/callback'
 
   if (redirectUri.startsWith('//')) {
     redirectUri = 'http:' + redirectUri
   }
 
-  // Generate safe state token containing user_id and timestamp
-  const stateData = {
-    userId,
-    ts: Date.now(),
-    nonce: Math.random().toString(36).substring(2, 10)
-  }
-  const state = Buffer.from(JSON.stringify(stateData)).toString('base64url')
+  const state = signOAuthState(userId, stateSecret)
 
   const scopes = [
     'instagram_business_basic',
@@ -39,7 +36,7 @@ export function buildInstagramAuthUrl(userId: string, customRedirectUri?: string
     'instagram_business_manage_comments'
   ].join(',')
 
-  const authUrl = `https://www.instagram.com/oauth/authorize?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${state}`
+  const authUrl = `https://www.instagram.com/oauth/authorize?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(state)}`
 
   return authUrl
 }

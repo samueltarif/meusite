@@ -79,7 +79,10 @@ async function fetchAnalytics() {
   loading.value = true
 
   try {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session?.access_token) return
     const res = await $fetch<any>('/api/analytics/overview', {
+      headers: { Authorization: `Bearer ${session.access_token}` },
       query: {
         userId: currentUser.value.id,
         range: range.value

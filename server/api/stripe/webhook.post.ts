@@ -6,8 +6,15 @@ export default defineEventHandler(async (event) => {
   const supabaseUrl = process.env.SUPABASE_URL || 'https://mwrtluebbiyrmjrqwhut.supabase.co'
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
-  if (!stripeKey || !supabaseServiceKey) {
-    return { status: 'configuration_error' }
+  const signature = getRequestHeader(event, 'stripe-signature')
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || ''
+
+  if (!signature) {
+    throw createError({ statusCode: 400, statusMessage: 'Header stripe-signature ausente.' })
+  }
+
+  if (!stripeKey || !supabaseServiceKey || !webhookSecret) {
+    throw createError({ statusCode: 500, statusMessage: 'Configuração do Stripe Webhook incompleta.' })
   }
 
   const stripe = new Stripe(stripeKey, {
@@ -16,20 +23,15 @@ export default defineEventHandler(async (event) => {
 
   const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
   const body = await readRawBody(event)
-  const signature = getRequestHeader(event, 'stripe-signature')
 
   let stripeEvent: Stripe.Event
 
   try {
-    if (signature && process.env.STRIPE_WEBHOOK_SECRET) {
-      stripeEvent = stripe.webhooks.constructEvent(
-        body || '',
-        signature,
-        process.env.STRIPE_WEBHOOK_SECRET
-      )
-    } else {
-      stripeEvent = JSON.parse(body || '{}')
-    }
+    stripeEvent = stripe.webhooks.constructEvent(
+      body || '',
+      signature,
+      webhookSecret
+    )
   } catch (err: any) {
     console.error('Webhook signature verification failed:', err.message)
     throw createError({ statusCode: 400, statusMessage: `Webhook Error: ${err.message}` })
